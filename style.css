@@ -2,76 +2,67 @@
   margin: 0;
   padding: 0;
   font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-  /* background-color: #f8f9fa; */
-  /* color: #212529; */
 }
 
 .container {
-  max-width: 960px;
+  max-width: 1040px;
   margin: 3vh auto;
-  /* padding: 1em; */
-
-
+  padding: 0 1rem 2rem;
 }
 
-.search-container {
-    position: relative;
-
-
+.search-bar {
+  position: sticky;
+  top: 0;
+  z-index: 1000;
+  display: flex;
+  gap: 0.5em;
+  margin-bottom: 0.8em;
+  align-items: center;
+  justify-content: center;
+  backdrop-filter: blur(8px);
+  padding: 0.5rem;
+  border-radius: 0 0 10px 10px;
 }
 
-  .search-bar {
+.search-bar input[type="text"],
+.search-bar select {
+  flex: 1;
+  padding: 0.75em 1em;
+  font-size: 1em;
+  border: 1px solid #ccc;
+  border-radius: 10px;
+}
 
-    position: sticky;
-    top: 0px;
-    z-index: 1000;
+.search-bar input[type="text"]:focus,
+.search-bar select:focus {
+  border-color: #0077ff;
+  outline: none;
+  box-shadow: 0 0 0 3px rgba(0, 119, 255, 0.2);
+}
 
-    display: flex;
-    /* flex-wrap: wrap; */
-    gap: .5em;
-    margin-bottom: 2em;
-    align-items: center;
-    justify-content: center;
+.helper-text {
+  text-align: center;
+  margin-bottom: 1rem;
+  color: #666;
+  font-size: 0.95rem;
+}
 
-    box-shadow: 0px 2px 0px rgba(0, 0, 0, 0.2);
-    border-radius: 0 0 10px 10px;
-
-    input[type="text"] {
-      flex: 1;
-      /* min-width: 250px; */
-      padding: 0.75em 1em;
-      font-size: 1em;
-      border: 1px solid #ccc;
-      border-radius: 10px;
-      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.1);
-      transition: all 0.2s;
-
-      &:focus {
-        border-color: #0077ff;
-        outline: none;
-        box-shadow: 0 0 0 3px rgba(0, 119, 255, 0.2);
-      }
-
-
-    }
-  }
-
-        .clear-btn {
-    background-color: #e74c3c;
+.clear-btn {
+  background-color: #e74c3c;
 }
 
 .clear-btn:hover {
-    background-color: #c0392b;
+  background-color: #c0392b;
 }
 
 h1 {
   font-size: 2em;
   text-align: center;
-  /* margin-bottom: .5em; */
+  margin-bottom: 0.8rem;
 }
 
 button {
-  padding: 0.75em 1.5em;
+  padding: 0.75em 1.2em;
   font-size: 1em;
   background-color: #0077ff;
   color: #fff;
@@ -79,115 +70,129 @@ button {
   border-radius: 10px;
   cursor: pointer;
   transition: background-color 0.3s, transform 0.2s;
+}
 
-  &:hover {
-    background-color: #005fcc;
-    transform: translateY(-1px);
-  }
+button:hover {
+  background-color: #005fcc;
+  transform: translateY(-1px);
+}
 
-  &:active {
-    transform: scale(0.98);
-  }
+button:active {
+  transform: scale(0.98);
 }
 
 .movie-results {
-  /* display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); */
   display: block;
   gap: 1.5em;
-  padding: 2em;
 }
 
 .movie-card {
-  /* background-color: #fff; */
   border-radius: 12px;
   overflow: hidden;
   box-shadow: 0 4px 10px rgba(0, 0, 0, 0.07);
   transition: transform 0.25s, box-shadow 0.25s;
-  text-align: center;
-
+  text-align: left;
   cursor: pointer;
+  background: #838383;
+}
 
-  .movie-info {
-        padding: .5em;
-  }
+.movie-card:hover {
+  transform: scale(1.02);
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.15);
+}
 
-  &:hover {
-    transform: scale(1.04);
-    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.15);
-  }
+.movie-card img {
+  width: 100%;
+  height: 270px;
+  object-fit: cover;
+}
 
-  img {
-    width: 100%;
-    height: 240px;
-    object-fit: cover;
-  }
+.movie-card .movie-info {
+  padding: 0.75em;
+}
 
-  h3 {
-    margin: 0.5em 0 0.2em;
-    font-size: 1.1em;
-  }
+.movie-card h3 {
+  margin: 0.4em 0;
+  font-size: 1.05em;
+}
 
-  p {
-    font-size: 0.9em;
-    color: #666;
-    margin-bottom: 1em;
-  }
+.movie-card p {
+  font-size: 0.9em;
+  color: #666;
+  margin-bottom: 0.6em;
+}
+
+.mini-btn {
+  font-size: 0.85rem;
+  padding: 0.4rem 0.7rem;
+  margin-bottom: 0.6rem;
+}
+
+.watch-links,
+.providers {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+}
+
+.watch-links a,
+.provider-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  text-decoration: none;
+  border: 1px solid #d7e6ff;
+  color: #005fcc;
+  background: #f0f6ff;
+  font-size: 0.83rem;
+  padding: 0.3rem 0.5rem;
+  border-radius: 999px;
 }
 
 .movie-details {
-  background-color: #fff;
+  /* background-color: #fff; */
   padding: 2em;
   border-radius: 12px;
   box-shadow: 0 4px 20px rgba(0, 0, 0, 0.1);
-
-  img {
-    float: left;
-    max-width: 200px;
-    margin-right: 20px;
-    border-radius: 8px;
-
-    margin-bottom: 2vh;
-  }
-
-
-
-  .movie-info {
-    overflow: hidden;
-    /* margin-top: 2vh; */
-
-
-    h2 {
-      margin-top: 0;
-    }
-
-    p, ul {
-      margin: 0.5em 0;
-    }
-
-    a {
-      color: #0077ff;
-      text-decoration: none;
-
-      &:hover {
-        text-decoration: underline;
-      }
-    }
-  }
-
 }
 
+.movie-details img {
+  float: left;
+  max-width: 220px;
+  margin-right: 20px;
+  border-radius: 8px;
+  margin-bottom: 2vh;
+}
+
+.movie-details .movie-info {
+  overflow: hidden;
+}
+
+.movie-details .movie-info h2 {
+  margin-top: 0;
+}
+
+.movie-details .movie-info p,
+.movie-details .movie-info ul {
+  margin: 0.5em 0;
+  line-height: 1.5em;
+}
+
+.buttons {
+  margin-top: 2vh;
+  display: flex;
+  gap: 0.6rem;
+  flex-wrap: wrap;
+}
 
 .back-button {
   background-color: #e2e6ea;
   color: #333;
-  /* margin-bottom: 20px; */
-
-  &:hover {
-    background-color: #d6d8db;
-  }
 }
 
+.back-button:hover {
+  background-color: #d6d8db;
+}
 
 .modal {
   position: fixed;
@@ -195,12 +200,11 @@ button {
   left: 0;
   width: 100%;
   height: 100%;
-  background-color: rgba(0,0,0,0.85);
+  background-color: rgba(0, 0, 0, 0.85);
   display: flex;
   justify-content: center;
   align-items: center;
   z-index: 1000;
-  animation: fadeIn 0.3s ease-out;
 }
 
 .modal-content {
@@ -210,25 +214,22 @@ button {
   background: #000;
   border-radius: 12px;
   overflow: hidden;
-
-
 }
 
 .iframe-container {
-    position: relative;
-    overflow: hidden;
-    width: 100%;
-    padding-top: 56.35%; 
+  position: relative;
+  overflow: hidden;
+  width: 100%;
+  padding-top: 56.35%;
 }
 
-iframe, video {
-    position: absolute;
-    top: 0;
-    left: 0;
-    bottom: 0;
-    right: 0;
-    width: 100%;
-    height: 100%;
+iframe,
+video {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
 }
 
 .close-button {
@@ -236,137 +237,32 @@ iframe, video {
   top: 10px;
   right: 16px;
   font-size: 28px;
-  /* color: white; */
   cursor: pointer;
   z-index: 1001;
-
-  &:hover {
-    color: #ccc;
-  }
+  color: #fff;
 }
 
-.buttons {
-    margin-top: 2vh;
-
-    i {
-
-        font-size: 3vh;
-    }
-}
-
-@keyframes fadeIn {
-  from { opacity: 0 }
-  to { opacity: 1 }
-}
-
-@media (max-width: 768px) {
-
-    .back-button {
-        margin-bottom: 2vh;
-    }
-
-  .movie-results {
-    /* grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); */
-    /* grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); */
-    /* padding: 0; */
-    padding: 0 1em;
+@media (max-width: 700px) {
+  .search-bar {
+    flex-wrap: wrap;
   }
 
-  .movie-card {
-
-    h3 {
-      font-size: 1em;
-    }
+  .movie-details img {
+    float: none;
+    display: block;
+    margin: 0 auto 1rem;
   }
-
-  .movie-details {
-    padding: 1em;
-    display: grid;
-  }
-
-  .buttons {
-    position: relative;
-    bottom: 0;
-
-    i {
-        font-size: 4vh;
-    }
-    /* display: flex;
-    justify-content: space-around;
-    right: 0;
-    left: 0;
-    padding: 2vh 0vh 5vh; */
-  }
-
-
-}
-
-@media screen and (prefers-color-scheme: light) {
-    
-    body {
-        background-color: rgb(247, 247, 247);
-        color: #000000;
-    }
-
-    .container {
-
-        .search-bar {
-            padding: 1em;
-            background-color: rgb(247, 247, 247);
-        }
-    }
-
-    .buttons {
-        background-color: rgb(247, 247, 247);
-    }
-
-    .movie-card, .movie-details {
-        background-color: #ffffff;
-        color: #000000;
-
-        
-        a {
-            color: #0077ff;
-        }
-    }
-
-
 }
 
 
 @media screen and (prefers-color-scheme: dark) {
-    
-    body {
-        background-color: black;
-        color: #ffffff;
-    }
-
-    .container {
-
-        .search-bar {
-            padding: 1em;
-            background-color: black;
-        }
-    }
-
-    .buttons {
-        background-color: black;
-    }
-
-    .movie-card, .movie-details {
-        background-color: #2c2c2c;
-        color: #f8f9fa;
-
-        
-    
-        a {
-            color: #0077ff;
-        }
-    }
-
-
+  .movie-card, .movie-details {
+    background: rgb(34, 34, 34);
+  }
 }
 
-
-
-
+@media screen and (prefers-color-scheme: light) {
+  .movie-card, .movie-details {
+    background: #f5f5f5;
+  }
+}

@@ -1,38 +1,39 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    
-    <link rel="shortcut icon" href="video-solid.svg" type="image/x-icon">
-    <title>Movie Database</title>
-    <link rel="stylesheet" href="style.css">
-    <meta name="color-scheme" content="light dark"/>
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
-
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <link rel="shortcut icon" href="video-solid.svg" type="image/x-icon">
+  <title>Where to Watch</title>
+  <link rel="stylesheet" href="style.css">
+  <meta name="color-scheme" content="light dark"/>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
 </head>
 <body>
-
   <div class="container">
-    
-<!-- <div class="search-container"> -->
-  <h1><i class="fas fa-film"></i> Movie <span>Search</span></h1>
-  <div class="search-bar">
-    <input type="text" id="movieSearch" placeholder="Search for a movie..." />
-    <button onclick="searchMovie()">
-      <i class="fas fa-search"></i>
-    </button>
-    <button id="clearSearch" onclick="clearSearchBox()" class="clear-btn">
-    <i class="fas fa-times"></i>
-    </button>
-  </div>
-<!-- </div> -->
+    <h1><i class="fas fa-film"></i> Where to <span>Watch</span></h1>
 
+    <div class="search-bar">
+      <input type="text" id="movieSearch" placeholder="Search movies, series, episodes..." />
+      <select id="mediaType" aria-label="Media type filter" hidden>
+        <option value="">All</option>
+        <option value="movie">Movies</option>
+        <option value="series">TV Series</option>
+        <option value="episode">Episodes</option>
+      </select>
+      <button onclick="searchMedia()" aria-label="Search">
+        <i class="fas fa-search"></i>
+      </button>
+      <button id="clearSearch" onclick="clearSearchBox()" class="clear-btn" aria-label="Clear search">
+        <i class="fas fa-times"></i>
+      </button>
+    </div>
+
+    <p class="helper-text">Search across movies and TV, then open provider/search links to find where to stream or rent.</p>
 
     <div id="movieResults" class="movie-results"></div>
   </div>
 
-    <script src="app.js"></script>
-    
+  <script src="app.js"></script>
 </body>
 </html>

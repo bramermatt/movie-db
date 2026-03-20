@@ -1,142 +1,135 @@
-const apiKey = 'ab760d56'; // Your OMDb API key
+const apiKey = 'ab760d56';
+const YOUTUBE_API_KEY = 'AIzaSyDzy4FLG4XDHyW7JMa_sHb6NOJMAUoAnkY';
 
-async function searchMovie() {
+function buildWatchLinks(title, year, imdbID) {
+  const encodedTitle = encodeURIComponent(`${title} ${year || ''}`.trim());
+  return [
+    {
+      label: 'IMDb',
+      icon: 'fa-brands fa-imdb',
+      url: `https://www.imdb.com/title/${imdbID}/`
+    },
+    {
+      label: 'JustWatch',
+      icon: 'fa-solid fa-tv',
+      url: `https://www.justwatch.com/us/search?q=${encodedTitle}`
+    },
+    {
+      label: 'Reelgood',
+      icon: 'fa-solid fa-clapperboard',
+      url: `https://reelgood.com/search?q=${encodedTitle}`
+    },
+    {
+      label: 'Google/YouTube',
+      icon: 'fa-brands fa-google',
+      url: `https://www.google.com/search?q=${encodedTitle}+where+to+watch`
+    }
+  ];
+}
+
+async function searchMedia() {
   const query = document.getElementById('movieSearch').value.trim();
+  const mediaType = document.getElementById('mediaType').value;
   const resultsContainer = document.getElementById('movieResults');
 
-  if (query.length < 3) {
-    resultsContainer.innerHTML = `<p>Please enter at least 3 characters.</p>`;
+  if (query.length < 2) {
+    resultsContainer.innerHTML = '<p>Please enter at least 2 characters.</p>';
     return;
   }
 
-  const response = await fetch(`https://www.omdbapi.com/?s=${encodeURIComponent(query)}&apikey=${apiKey}`);
-  const data = await response.json();
+  const typeParam = mediaType ? `&type=${mediaType}` : '';
 
-  if (data.Response === 'True') {
-    displayMovies(data.Search);
-  } else {
-    resultsContainer.innerHTML = `<p>No movies found. Try another search.</p>`;
+  try {
+    const response = await fetch(`https://www.omdbapi.com/?s=${encodeURIComponent(query)}${typeParam}&apikey=${apiKey}`);
+    const data = await response.json();
+
+    if (data.Response === 'True') {
+      displayResults(data.Search);
+    } else {
+      resultsContainer.innerHTML = '<p>No titles found. Try another search.</p>';
+    }
+  } catch (error) {
+    console.error('Search error:', error);
+    resultsContainer.innerHTML = '<p>Could not fetch results. Please try again.</p>';
   }
 
-    document.getElementById('movieSearch').blur();
+  document.getElementById('movieSearch').blur();
 }
 
-document.addEventListener('DOMContentLoaded', () => {
-    const searchBar = document.getElementById('movieSearch');
-    if (searchBar) {
-        searchBar.value = '';
-        searchBar.addEventListener('keypress', (event) => {
-            if (event.key === 'Enter') {
-                searchMovie();
-            }
-        });
-    }
-});
-
-function displayMovies(movies) {
+function displayResults(titles) {
   const resultsContainer = document.getElementById('movieResults');
   resultsContainer.innerHTML = '';
   resultsContainer.style.display = 'grid';
-  resultsContainer.style.gridTemplateColumns = 'repeat(auto-fill, minmax(140px, 2fr))';
-  resultsContainer.style.gap = '20px';
+  resultsContainer.style.gridTemplateColumns = window.innerWidth >= 768 ? 'repeat(auto-fill, minmax(140px, 1fr))' : 'repeat(auto-fill, minmax(120px, 1fr))';
+  resultsContainer.style.gap = '16px';
 
-  movies.forEach(movie => {
+  titles.forEach((item) => {
     const card = document.createElement('div');
     card.classList.add('movie-card');
-    card.onclick = () => getMovieDetails(movie.imdbID);
+
+    const links = buildWatchLinks(item.Title, item.Year, item.imdbID)
+      .map((link) => `<a href="${link.url}" target="_blank" rel="noopener noreferrer"><i class="${link.icon}"></i> ${link.label}</a>`)
+      .join('');
 
     card.innerHTML = `
-      <img src="${movie.Poster !== "N/A" ? movie.Poster : 'https://via.placeholder.com/200x260?text=No+Image'}" alt="${movie.Title}">
-        <div class="movie-info">
-            <h3>${movie.Title}</h3>
-            <p>${movie.Year}</p>
+      <img src="${item.Poster !== 'N/A' ? item.Poster : 'https://via.placeholder.com/220x320?text=No+Image'}" alt="${item.Title}">
+      <div class="movie-info">
+        <h3>${item.Title}</h3>
+        <p>${item.Year} • ${item.Type}</p>
+        <div class="link-row">
+          <button class="mini-btn" onclick="event.stopPropagation(); getTitleDetails('${item.imdbID}')">Details</button>
         </div>
+        <div class="watch-links">${links}</div>
+      </div>
     `;
 
+    card.onclick = () => getTitleDetails(item.imdbID);
     resultsContainer.appendChild(card);
   });
 }
 
-
-
-async function getMovieDetails(imdbID) {
+async function getTitleDetails(imdbID) {
   const response = await fetch(`https://www.omdbapi.com/?i=${imdbID}&apikey=${apiKey}`);
-  const movie = await response.json();
-  displayMovieDetails(movie);
+  const title = await response.json();
+  displayTitleDetails(title);
   window.scrollTo({ top: 0, behavior: 'smooth' });
 }
 
-function formatAwards(awardsString) {
-  if (awardsString === "N/A") return 'Not available';
-
-  const awardLinks = {
-    'Oscar': 'https://www.imdb.com/search/keyword/?keywords=oscar-winner',
-    'Golden Globe': 'https://www.imdb.com/search/keyword/?keywords=golden-globe-winner',
-    'BAFTA': 'https://www.imdb.com/search/keyword/?keywords=bafta-winner',
-    'Primetime Emmy': 'https://www.imdb.com/search/keyword/?keywords=emmy-winner',
-    'Academy Award': 'https://www.imdb.com/search/keyword/?keywords=academy-award-winner',
-    'Critics Choice': 'https://www.imdb.com/search/keyword/?keywords=critics-choice-winner'
-  };
-
-  let formatted = awardsString;
-
-  for (const [award, url] of Object.entries(awardLinks)) {
-    const regex = new RegExp(`(${award}s?)`, 'gi'); // match plural/singular, case-insensitive
-    formatted = formatted.replace(regex, `<a href="${url}" target="_blank" rel="noopener noreferrer">$1</a>`);
-  }
-
-  return formatted;
-}
-
-
-
-function displayMovieDetails(movie) {
+function displayTitleDetails(title) {
   const resultsContainer = document.getElementById('movieResults');
-  resultsContainer.style.display = 'block'; // Ensure it's no longer a grid
+  const links = buildWatchLinks(title.Title, title.Year, title.imdbID)
+    .map((link) => `<a class="provider-link" href="${link.url}" target="_blank" rel="noopener noreferrer"><i class="${link.icon}"></i> ${link.label}</a>`)
+    .join('');
+
+  resultsContainer.style.display = 'block';
   resultsContainer.style.gridTemplateColumns = '';
   resultsContainer.style.gap = '';
 
   resultsContainer.innerHTML = `
     <div class="movie-details">
-      
+      <img src="${title.Poster !== 'N/A' ? title.Poster : 'https://via.placeholder.com/220x320?text=No+Image'}" alt="${title.Title}">
+      <div class="movie-info">
+        <h2>${title.Title} (${title.Year})</h2>
+        <p><strong>Type:</strong> ${title.Type || 'N/A'}</p>
+        <p><strong>Genre:</strong> ${title.Genre || 'N/A'}</p>
+        <p><strong>Plot:</strong> ${title.Plot || 'N/A'}</p>
+        <p><strong>Actors:</strong> ${title.Actors || 'N/A'}</p>
+        <p><strong>Runtime:</strong> ${title.Runtime || 'N/A'}</p>
+        <p><strong>IMDb Rating:</strong> ${title.imdbRating || 'N/A'} / 10</p>
+        <p><strong>Released:</strong> ${title.Released || 'N/A'}</p>
 
-      <img src="${movie.Poster !== "N/A" ? movie.Poster : 'https://via.placeholder.com/200x300?text=No+Image'}" alt="${movie.Title}">
-
-    <div class="movie-info">
-            <h2>${movie.Title} (${movie.Year})</h2>
-            <p><strong>Genre:</strong> ${movie.Genre}</p>
-            <p><strong>Type:</strong> ${movie.Type}</p>
-
-            <p><strong>Plot:</strong> ${movie.Plot}</p>
-            <p><strong>Director:</strong> ${movie.Director}</p>
-            <p><strong>Actors:</strong> ${movie.Actors}</p>
-            
-
-            <p><strong>Rating:</strong> ${movie.imdbRating} / 10</p>
-            <p><strong>Metascore:</strong> ${movie.Metascore !== "N/A" ? movie.Metascore : 'Not available'}</p>
-            <p><strong>Runtime:</strong> ${movie.Runtime}</p>
-            <p><strong>Language:</strong> ${movie.Language}</p>
-            <p><strong>Country:</strong> ${movie.Country}</p>
-            <p><strong>Released:</strong> ${movie.Released}</p>
-            <p><strong>Box Office:</strong> ${movie.BoxOffice !== "N/A" ? movie.BoxOffice : 'Not available'}</p>
-
-            <!-- <p><strong>Awards:</strong> ${formatAwards(movie.Awards)}</p> -->
-            <p><strong>Awards:</strong> ${movie.Awards !== "N/A" ? movie.Awards : 'Not available'}</p>
-
-            </div>
-
+        <h3>Where to watch</h3>
+        <p class="helper-text">Provider catalogs vary by region. These links use US search pages.</p>
+        <div class="providers">${links}</div>
+      </div>
     </div>
 
-        <div class="buttons">
-        <button class="back-button" onclick="searchMovie()"><i class="fa-solid fa-arrow-left"></i></button>
-            <button onclick="showTrailer('${movie.Title}')"><i class="fa-solid fa-video"></i></button>
-            <button onclick="window.open('https://www.imdb.com/title/${movie.imdbID}/', '_blank')"><i class="fa-brands fa-imdb"></i></button>
-        </div>
+    <div class="buttons">
+      <button class="back-button" onclick="searchMedia()"><i class="fa-solid fa-arrow-left"></i> Back to results</button>
+      <button onclick="showTrailer('${(title.Title || '').replace(/'/g, "\\'")}')"><i class="fa-solid fa-video"></i> Trailer</button>
+    </div>
   `;
 }
-
-
-const YOUTUBE_API_KEY = 'AIzaSyDzy4FLG4XDHyW7JMa_sHb6NOJMAUoAnkY'; // Replace with your actual key
 
 async function showTrailer(title) {
   const query = encodeURIComponent(`${title} trailer`);
@@ -165,7 +158,6 @@ async function showTrailer(title) {
       </div>
     `;
     document.body.appendChild(modal);
-
   } catch (error) {
     console.error('Error loading trailer:', error);
     alert('Something went wrong loading the trailer.');
@@ -177,28 +169,18 @@ function closeModal() {
   if (modal) modal.remove();
 }
 
-
-
-
-  
-  const modal = document.createElement('div');
-  modal.classList.add('modal');
-  modal.innerHTML = `
-    <div class="modal-content">
-      <span class="close-button" onclick="closeModal()">&times;</span>
-        <div class="iframe-container">
-            <iframe src="${videoURL}" frameborder="0" allowfullscreen></iframe>
-        </div>
-    </div>
-  `;
-  document.body.appendChild(modal);
-
-
-function closeModal() {
-  const modal = document.querySelector('.modal');
-  if (modal) modal.remove();
+function clearSearchBox() {
+  document.getElementById('movieSearch').value = '';
+  document.getElementById('movieSearch').focus();
 }
 
-    function clearSearchBox() {
-      document.getElementById('movieSearch').value = '';
+document.addEventListener('DOMContentLoaded', () => {
+  const searchInput = document.getElementById('movieSearch');
+
+  searchInput.value = '';
+  searchInput.addEventListener('keypress', (event) => {
+    if (event.key === 'Enter') {
+      searchMedia();
     }
+  });
+});
