@@ -62,6 +62,70 @@ h1, h2, p {
   margin-bottom: 0.7rem;
 }
 
+.focus-tools {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(220px, 1fr));
+  gap: 0.8rem;
+}
+
+.focus-card {
+  border: 1px solid #d1d5db;
+  border-radius: 12px;
+  padding: 0.8rem;
+  background: #f9fafb;
+  display: grid;
+  gap: 0.55rem;
+}
+
+.focus-card h3 {
+  margin: 0;
+}
+
+.timer-controls {
+  display: grid;
+  gap: 0.55rem;
+}
+
+.timer-controls label {
+  display: grid;
+  gap: 0.3rem;
+  font-weight: 600;
+  font-size: 0.9rem;
+}
+
+.timer-controls select {
+  border: 1px solid #d1d5db;
+  border-radius: 10px;
+  padding: 0.55rem;
+}
+
+.timer-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+}
+
+.timer-actions button,
+.primary-btn {
+  border: none;
+  border-radius: 10px;
+  padding: 0.55rem 0.8rem;
+  background: #e5e7eb;
+  cursor: pointer;
+  font-weight: 600;
+}
+
+.primary-btn {
+  background: #2563eb;
+  color: #fff;
+}
+
+.timer-display {
+  font-size: 2rem;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+}
+
 .controls {
   display: grid;
   grid-template-columns: repeat(2, minmax(180px, 280px));
@@ -256,7 +320,8 @@ iframe {
   }
 
   .controls,
-  .resource-form {
+  .resource-form,
+  .focus-tools {
     grid-template-columns: 1fr;
   }
 
