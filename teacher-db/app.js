@@ -109,9 +109,24 @@ const siteLabelInput = document.getElementById('siteLabel');
 const siteUrlInput = document.getElementById('siteUrl');
 const siteFrame = document.getElementById('siteFrame');
 const openExternal = document.getElementById('openExternal');
+const lofiToggleButton = document.getElementById('lofiToggle');
+const lofiStatusEl = document.getElementById('lofiStatus');
+const timerDurationSelect = document.getElementById('timerDuration');
+const timerStartButton = document.getElementById('timerStart');
+const timerResetButton = document.getElementById('timerReset');
+const timerDisplayEl = document.getElementById('timerDisplay');
+const timerStatusEl = document.getElementById('timerStatus');
 
 let resources = loadResources();
 let activeSite = resources[0];
+let audioContext;
+let lofiMasterGain;
+let lofiIntervalId;
+let lofiIsOn = false;
+let timerIntervalId;
+let timerEndTimestamp;
+let remainingSeconds = 180;
+let timerIsRunning = false;
 
 function toMinutes(hhmm) {
   const [hours, minutes] = hhmm.split(':').map(Number);
@@ -261,6 +276,167 @@ function renderResourceButtons() {
   if (activeSite) selectSite(activeSite);
 }
 
+function ensureAudioContext() {
+  if (!audioContext) {
+    audioContext = new AudioContext();
+  }
+  if (audioContext.state === 'suspended') {
+    audioContext.resume();
+  }
+}
+
+function scheduleLofiBar(startAt) {
+  const chords = [
+    [220, 261.63, 329.63],
+    [196, 246.94, 329.63],
+    [174.61, 220, 293.66],
+    [196, 233.08, 293.66]
+  ];
+  let cursor = startAt;
+  chords.forEach((chord) => {
+    chord.forEach((freq) => {
+      const osc = audioContext.createOscillator();
+      const gain = audioContext.createGain();
+      const wobble = audioContext.createOscillator();
+      const wobbleGain = audioContext.createGain();
+
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(freq, cursor);
+
+      wobble.type = 'sine';
+      wobble.frequency.setValueAtTime(1.7, cursor);
+      wobbleGain.gain.setValueAtTime(0.7, cursor);
+      wobble.connect(wobbleGain);
+      wobbleGain.connect(osc.frequency);
+
+      gain.gain.setValueAtTime(0.0001, cursor);
+      gain.gain.exponentialRampToValueAtTime(0.06, cursor + 0.35);
+      gain.gain.exponentialRampToValueAtTime(0.04, cursor + 3.3);
+      gain.gain.exponentialRampToValueAtTime(0.0001, cursor + 4);
+
+      osc.connect(gain);
+      gain.connect(lofiMasterGain);
+      osc.start(cursor);
+      wobble.start(cursor);
+      osc.stop(cursor + 4);
+      wobble.stop(cursor + 4);
+    });
+
+    const hiss = audioContext.createBufferSource();
+    const hissGain = audioContext.createGain();
+    const length = audioContext.sampleRate * 4;
+    const noiseBuffer = audioContext.createBuffer(1, length, audioContext.sampleRate);
+    const data = noiseBuffer.getChannelData(0);
+    for (let i = 0; i < length; i += 1) {
+      data[i] = (Math.random() * 2 - 1) * 0.03;
+    }
+    hiss.buffer = noiseBuffer;
+    hissGain.gain.value = 0.12;
+    hiss.connect(hissGain);
+    hissGain.connect(lofiMasterGain);
+    hiss.start(cursor);
+    hiss.stop(cursor + 4);
+
+    cursor += 4;
+  });
+}
+
+function startLofi() {
+  ensureAudioContext();
+  if (!lofiMasterGain) {
+    lofiMasterGain = audioContext.createGain();
+    lofiMasterGain.gain.value = 0.22;
+    lofiMasterGain.connect(audioContext.destination);
+  }
+  if (lofiIsOn) return;
+  lofiIsOn = true;
+  const now = audioContext.currentTime + 0.05;
+  scheduleLofiBar(now);
+  lofiIntervalId = setInterval(() => {
+    scheduleLofiBar(audioContext.currentTime + 0.08);
+  }, 16000);
+  lofiToggleButton.textContent = 'Turn lofi off';
+  lofiStatusEl.textContent = 'Lofi is on.';
+}
+
+function stopLofi() {
+  if (!lofiIsOn) return;
+  lofiIsOn = false;
+  clearInterval(lofiIntervalId);
+  lofiIntervalId = null;
+  if (lofiMasterGain && audioContext) {
+    lofiMasterGain.gain.cancelScheduledValues(audioContext.currentTime);
+    lofiMasterGain.gain.setTargetAtTime(0.0001, audioContext.currentTime, 0.08);
+  }
+  lofiToggleButton.textContent = 'Turn lofi on';
+  lofiStatusEl.textContent = 'Lofi is off.';
+}
+
+function formatTimerDisplay(totalSeconds) {
+  const minutes = Math.floor(totalSeconds / 60);
+  const seconds = totalSeconds % 60;
+  return `${String(minutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')}`;
+}
+
+function playTimerDoneSound() {
+  ensureAudioContext();
+  const notes = [523.25, 659.25, 783.99];
+  notes.forEach((freq, index) => {
+    const start = audioContext.currentTime + (index * 0.18);
+    const osc = audioContext.createOscillator();
+    const gain = audioContext.createGain();
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(freq, start);
+    gain.gain.setValueAtTime(0.0001, start);
+    gain.gain.exponentialRampToValueAtTime(0.35, start + 0.03);
+    gain.gain.exponentialRampToValueAtTime(0.0001, start + 0.25);
+    osc.connect(gain);
+    gain.connect(audioContext.destination);
+    osc.start(start);
+    osc.stop(start + 0.28);
+  });
+}
+
+function syncTimerDisplay() {
+  timerDisplayEl.textContent = formatTimerDisplay(remainingSeconds);
+}
+
+function startTimer() {
+  if (timerIsRunning) return;
+  const selectedMinutes = Number(timerDurationSelect.value) || 3;
+  if (remainingSeconds <= 0 || remainingSeconds !== selectedMinutes * 60) {
+    remainingSeconds = selectedMinutes * 60;
+  }
+
+  timerIsRunning = true;
+  timerEndTimestamp = Date.now() + (remainingSeconds * 1000);
+  timerStartButton.textContent = 'Running...';
+  timerStatusEl.textContent = `Timer running for ${Math.ceil(remainingSeconds / 60)} minute(s).`;
+
+  timerIntervalId = setInterval(() => {
+    const msLeft = timerEndTimestamp - Date.now();
+    remainingSeconds = Math.max(0, Math.ceil(msLeft / 1000));
+    syncTimerDisplay();
+    if (remainingSeconds <= 0) {
+      clearInterval(timerIntervalId);
+      timerIsRunning = false;
+      timerStartButton.textContent = 'Start';
+      timerStatusEl.textContent = 'Time is up!';
+      playTimerDoneSound();
+    }
+  }, 250);
+}
+
+function resetTimer() {
+  clearInterval(timerIntervalId);
+  timerIntervalId = null;
+  timerIsRunning = false;
+  remainingSeconds = (Number(timerDurationSelect.value) || 3) * 60;
+  timerStartButton.textContent = 'Start';
+  timerStatusEl.textContent = 'Ready to start.';
+  syncTimerDisplay();
+}
+
 resourceForm.addEventListener('submit', (event) => {
   event.preventDefault();
   const label = siteLabelInput.value.trim();
@@ -276,10 +452,26 @@ resourceForm.addEventListener('submit', (event) => {
 
 modeSelect.addEventListener('change', renderSchedule);
 trackSelect.addEventListener('change', renderSchedule);
+lofiToggleButton.addEventListener('click', () => {
+  if (lofiIsOn) {
+    stopLofi();
+  } else {
+    startLofi();
+  }
+});
+timerStartButton.addEventListener('click', startTimer);
+timerResetButton.addEventListener('click', resetTimer);
+timerDurationSelect.addEventListener('change', () => {
+  if (!timerIsRunning) {
+    remainingSeconds = Number(timerDurationSelect.value) * 60;
+    syncTimerDisplay();
+  }
+});
 
 updateClock();
 renderSchedule();
 renderResourceButtons();
+syncTimerDisplay();
 setInterval(() => {
   updateClock();
   renderSchedule();
