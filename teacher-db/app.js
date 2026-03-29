@@ -103,6 +103,7 @@ const trackSelect = document.getElementById('period4Track');
 const clockEl = document.getElementById('liveClock');
 const dateEl = document.getElementById('todayDate');
 const statusEl = document.getElementById('nowStatus');
+const scheduleTimerEl = document.getElementById('scheduleTimer');
 const resourceButtons = document.getElementById('resourceButtons');
 const resourceForm = document.getElementById('resourceForm');
 const siteLabelInput = document.getElementById('siteLabel');
@@ -143,6 +144,27 @@ function formatTime(hhmm) {
 function currentMinutes() {
   const now = new Date();
   return now.getHours() * 60 + now.getMinutes();
+}
+
+function toSeconds(hhmm) {
+  return toMinutes(hhmm) * 60;
+}
+
+function currentSeconds() {
+  const now = new Date();
+  return (now.getHours() * 3600) + (now.getMinutes() * 60) + now.getSeconds();
+}
+
+function formatCountdown(totalSeconds) {
+  const safeSeconds = Math.max(0, totalSeconds);
+  const hours = Math.floor(safeSeconds / 3600);
+  const minutes = Math.floor((safeSeconds % 3600) / 60);
+  const seconds = safeSeconds % 60;
+
+  if (hours > 0) {
+    return `${String(hours).padStart(2, '0')}:${String(minutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')}`;
+  }
+  return `${String(minutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')}`;
 }
 
 function buildRegularSchedule() {
@@ -209,6 +231,7 @@ function renderSchedule() {
   });
 
   updateStatus(periods, currentPeriodIndex);
+  updateScheduleTimer(periods, currentPeriodIndex);
 }
 
 function updateStatus(periods, currentPeriodIndex) {
@@ -229,6 +252,40 @@ function updateStatus(periods, currentPeriodIndex) {
   statusEl.textContent = segment
     ? `Now: ${period.label} — ${segment.label}`
     : `Now: ${period.label}`;
+}
+
+
+function updateScheduleTimer(periods, currentPeriodIndex) {
+  if (!scheduleTimerEl) return;
+
+  const nowSeconds = currentSeconds();
+
+  if (currentPeriodIndex < 0) {
+    const firstPeriod = periods[0];
+    const schoolStart = toSeconds(firstPeriod.start);
+
+    if (nowSeconds < schoolStart) {
+      const secondsUntilStart = schoolStart - nowSeconds;
+      scheduleTimerEl.textContent = `Starts in ${formatCountdown(secondsUntilStart)} (${formatTime(firstPeriod.start)}).`;
+    } else {
+      scheduleTimerEl.textContent = 'School day has ended.';
+    }
+    return;
+  }
+
+  const currentPeriod = periods[currentPeriodIndex];
+  const currentSegment = getCurrentSegment(currentPeriod);
+
+  if (currentSegment) {
+    const segmentEnd = toSeconds(currentSegment.end);
+    const secondsLeftInSegment = segmentEnd - nowSeconds;
+    scheduleTimerEl.textContent = `${currentSegment.label} ends in ${formatCountdown(secondsLeftInSegment)}.`;
+    return;
+  }
+
+  const periodEnd = toSeconds(currentPeriod.end);
+  const secondsLeftInPeriod = periodEnd - nowSeconds;
+  scheduleTimerEl.textContent = `${currentPeriod.label} ends in ${formatCountdown(secondsLeftInPeriod)}.`;
 }
 
 function updateClock() {
@@ -475,4 +532,4 @@ syncTimerDisplay();
 setInterval(() => {
   updateClock();
   renderSchedule();
-}, 30000);
+}, 1000);
